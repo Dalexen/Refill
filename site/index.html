@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Refill: Claude usage in your Mac menu bar</title>
+<meta name="description" content="A free, open source menu bar app for macOS 13 and later that shows how much of your Claude limits you've used and when they reset.">
+<link rel="canonical" href="https://refill.noahwilliams.cc/">
+<meta property="og:title" content="Refill: Claude usage in your Mac menu bar">
+<meta property="og:description" content="See how much of your Claude limits you've used and when they reset.">
+<meta property="og:image" content="https://refill.noahwilliams.cc/img/hero.jpg">
+<meta property="og:url" content="https://refill.noahwilliams.cc/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="img/icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="hero band">
+  <header>
+    <a class="brand" href="/"><img src="img/icon.png" alt="" width="40" height="40">Refill</a>
+    <nav><a href="#connect">How it connects</a><a href="#install">Install</a><a href="https://github.com/Dalexen/Refill">GitHub</a></nav>
+  </header>
+  <main class="intro">
+    <div>
+      <h1>Your Claude limits, in the menu bar</h1>
+      <p>See how much of your session and weekly limits you've used, and exactly when each one resets.</p>
+      <div class="buttons">
+        <a class="button" href="https://github.com/Dalexen/Refill/releases/latest/download/Refill-Apple-silicon.dmg">Download for Apple silicon</a>
+        <a class="button second" href="https://github.com/Dalexen/Refill/releases/latest/download/Refill-Intel.dmg">Download for Intel</a>
+      </div>
+      <p class="small">Free and open source. macOS 13 or later. Not sure which Mac you have? Open Apple menu &gt; About This Mac: “Chip” means Apple silicon, “Processor” means Intel.</p>
+    </div>
+    <figure>
+      <div class="screen">
+        <div class="menubar" aria-hidden="true"><span class="item"><i></i>62%</span></div>
+        <img src="img/hero.jpg" width="1200" height="694" alt="Refill's panel on macOS: current session 62% used, resetting in 2 hours 14 minutes; this week 38%; this week for Opus 81%; usage credits $12.40 of $50.00.">
+      </div>
+      <figcaption>The panel with sample numbers</figcaption>
+    </figure>
+  </main>
+</div>
+
+<section class="band">
+  <h2>Glass on new Macs, native on older ones</h2>
+  <p class="lead">Refill uses Apple's own Liquid Glass where macOS has it. On earlier versions it uses the same blurred material as system menus, and everything works the same.</p>
+  <div class="looks">
+    <figure><img src="img/glass.jpg" width="760" height="694" loading="lazy" alt="The panel in Liquid Glass, with colors behind it showing through."><figcaption><b>macOS 26 and later</b>Liquid Glass</figcaption></figure>
+    <figure><img src="img/classic.jpg" width="760" height="694" loading="lazy" alt="The same panel in a darker blurred material."><figcaption><b>macOS 13 to 15</b>Classic blurred material</figcaption></figure>
+  </div>
+</section>
+
+<section class="band field" id="connect">
+  <h2>It never sees your password or token</h2>
+  <p class="lead">Refill asks Claude Code, Anthropic's own app on your Mac, for your usage. Claude Code does the signing in and talks to Anthropic. Refill only reads the answer.</p>
+  <ol class="steps">
+    <li><b>You sign in with Anthropic</b>Refill starts Claude Code's sign-in, which opens Anthropic's page in your browser.</li>
+    <li><b>Refill runs the usage command</b>It's the same <code>/usage</code> you can type yourself. It sends nothing to a model, so checking doesn't use up your limits.</li>
+    <li><b>The menu bar updates</b>Every 5 minutes by default, when your Mac wakes, and right after a limit resets.</li>
+  </ol>
+  <p>There is no analytics and no Refill server.</p>
+</section>
+
+<section class="band" id="install">
+  <h2>Install</h2>
+  <div class="cols">
+    <div>
+      <h3>What you need</h3>
+      <ul>
+        <li>macOS 13 Ventura or later</li>
+        <li>A Claude plan with usage limits, such as Pro or Max</li>
+        <li><a href="https://code.claude.com/docs/en/setup">Claude Code</a> 2.1.273 or later. Refill also finds the copy that comes with the Claude desktop app.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Opening it the first time</h3>
+      <p>Refill isn't notarized by Apple, so macOS blocks it once:</p>
+      <ol>
+        <li>Open the disk image and drag Refill to Applications.</li>
+        <li>Open Refill, then dismiss the warning.</li>
+        <li>Go to System Settings &gt; Privacy &amp; Security, scroll down and click Open Anyway.</li>
+      </ol>
+      <p>If you'd rather not, <a href="https://github.com/Dalexen/Refill#build-it-yourself">build it yourself</a> from source.</p>
+    </div>
+  </div>
+</section>
+
+<footer class="band">
+  <p>Made by Noah Williams. <a href="https://github.com/Dalexen/Refill">Source on GitHub</a>, MIT License.</p>
+  <p>Refill is an independent project. It isn't made, endorsed or supported by Anthropic. Claude is a trademark of Anthropic.</p>
+</footer>
+</body>
+</html>
