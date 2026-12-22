@@ -49,27 +49,30 @@ final class StatusItemController: NSObject {
 
     private func update() {
         guard let button = item.button else { return }
-        let limit = store.trackedLimit
-        button.image = MenuBarImage.bar(percent: limit?.percent, severity: limit?.severity ?? .normal)
-
-        var parts: [String] = []
-        if let limit {
-            if settings.style != .bar { parts.append("\(Int(limit.percent.rounded()))%") }
-            if settings.style == .barPercentAndReset, let reset = limit.resetsAt {
-                parts.append(ResetText.countdown(to: reset, from: Date()))
+        let now = Date()
+        let items = store.menuBarItems
+        button.image = MenuBarImage.make(items.map { service, limit in
+            var parts: [String] = []
+            if let limit {
+                if settings.showsPercent { parts.append("\(Int(limit.percent.rounded()))%") }
+                if settings.showsReset, let reset = limit.resetsAt {
+                    parts.append(ResetText.countdown(to: reset, from: now))
+                }
             }
-        }
-        button.imagePosition = parts.isEmpty ? .imageOnly : .imageLeading
-        button.attributedTitle = NSAttributedString(
-            string: parts.isEmpty ? "" : " " + parts.joined(separator: "  "),
-            attributes: [.font: NSFont.monospacedDigitSystemFont(ofSize: 12, weight: .medium)]
-        )
+            return MenuBarImage.Item(
+                prefix: items.count > 1 ? String(service.name.prefix(1)) : nil,
+                percent: limit?.percent, severity: limit?.severity ?? .normal,
+                text: parts.isEmpty ? nil : parts.joined(separator: "  ")
+            )
+        }, shape: settings.shape)
+        button.imagePosition = .imageOnly
 
-        let description = limit.map { limit in
-            var text = "\(limit.title): \(Int(limit.percent.rounded()))% used"
-            if let reset = limit.resetsAt { text += ", resets in \(ResetText.countdown(to: reset, from: Date()))" }
+        let description = items.map { service, limit in
+            guard let limit else { return "\(service.name): usage not available" }
+            var text = "\(service.name), \(limit.title): \(Int(limit.percent.rounded()))% used"
+            if let reset = limit.resetsAt { text += ", resets in \(ResetText.countdown(to: reset, from: now))" }
             return text
-        } ?? "Claude usage not available"
+        }.joined(separator: "\n")
         button.toolTip = description
         button.setAccessibilityLabel(description)
     }

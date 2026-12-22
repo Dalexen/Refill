@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Refill: Claude usage in your Mac menu bar</title>
-<meta name="description" content="A free, open source menu bar app for macOS 13 and later that shows how much of your Claude limits you've used and when they reset.">
+<title>Refill: Claude and Antigravity usage in your Mac menu bar</title>
+<meta name="description" content="A free, open source menu bar app for macOS 13 and later that shows how much of your Claude and Google Antigravity limits you've used and when they reset.">
 <link rel="canonical" href="https://refill.noahwilliams.cc/">
-<meta property="og:title" content="Refill: Claude usage in your Mac menu bar">
-<meta property="og:description" content="See how much of your Claude limits you've used and when they reset.">
+<meta property="og:title" content="Refill: Claude and Antigravity usage in your Mac menu bar">
+<meta property="og:description" content="See how much of your Claude and Google Antigravity limits you've used and when they reset.">
 <meta property="og:image" content="https://refill.noahwilliams.cc/img/hero.jpg">
 <meta property="og:url" content="https://refill.noahwilliams.cc/">
 <meta name="twitter:card" content="summary_large_image">
@@ -15,15 +15,19 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<svg width="0" height="0" class="defs" aria-hidden="true"><defs>
+  <rect id="bar" x=".75" y=".75" width="42.5" height="11.5" rx="4" fill="none" stroke="#fff" stroke-opacity=".65" stroke-width="1.5"/>
+  <circle id="ring" cx="8.5" cy="8.5" r="7" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="3"/>
+</defs></svg>
 <div class="hero band">
   <header>
     <a class="brand" href="/"><img src="img/icon.png" alt="" width="40" height="40">Refill</a>
-    <nav><a href="#connect">How it connects</a><a href="#install">Install</a><a href="https://github.com/Dalexen/Refill">GitHub</a></nav>
+    <nav><a href="#looks">Styles</a><a href="#connect">How it connects</a><a href="#install">Install</a><a href="https://github.com/Dalexen/Refill">GitHub</a></nav>
   </header>
   <main class="intro">
     <div>
-      <h1>Your Claude limits, in the menu bar</h1>
-      <p>See how much of your session and weekly limits you've used, and exactly when each one resets.</p>
+      <h1>Your Claude and Antigravity limits, in the menu bar</h1>
+      <p>See how much of each session and weekly limit you've used, and exactly when it resets.</p>
       <div class="buttons">
         <a class="button" href="https://github.com/Dalexen/Refill/releases/latest/download/Refill-Apple-silicon.dmg">Download for Apple silicon</a>
         <a class="button second" href="https://github.com/Dalexen/Refill/releases/latest/download/Refill-Intel.dmg">Download for Intel</a>
@@ -32,32 +36,43 @@
     </div>
     <figure>
       <div class="screen">
-        <div class="menubar" aria-hidden="true"><span class="item"><i></i>62%</span></div>
-        <img src="img/hero.jpg" width="1200" height="694" alt="Refill's panel on macOS: current session 62% used, resetting in 2 hours 14 minutes; this week 38%; this week for Opus 81%; usage credits $12.40 of $50.00.">
+        <div class="menubar" aria-hidden="true"><span class="item">C <svg width="44" height="13"><use href="#bar"/><rect class="on" x="3" y="3" width="23.6" height="7" rx="2"/></svg> 62%</span><span class="item">A <svg width="44" height="13"><use href="#bar"/><rect class="warn" x="3" y="3" width="30.8" height="7" rx="2"/></svg> 81%</span></div>
+        <img src="img/hero.jpg" width="1200" height="1026" alt="Refill's panel on macOS. Claude: current session 62% used, resetting in 2 hours 14 minutes; this week 38%. Antigravity: Gemini 5 hours 24%; Gemini this week 81%.">
       </div>
       <figcaption>The panel with sample numbers</figcaption>
     </figure>
   </main>
 </div>
 
-<section class="band">
+<section class="band" id="looks">
+  <h2>Bar or ring, with or without the number</h2>
+  <p class="lead">Pick a shape, then choose whether the menu bar shows the percentage, the reset time, both or neither. Follow Claude, Antigravity, whichever is fuller, or both side by side.</p>
+  <ul class="styles">
+    <li><span class="chip"><svg width="44" height="13" aria-hidden="true"><use href="#bar"/><rect class="on" x="3" y="3" width="23.6" height="7" rx="2"/></svg> 62%</span>Bar with percentage</li>
+    <li><span class="chip"><svg width="17" height="17" aria-hidden="true"><use href="#ring"/><circle class="arc" cx="8.5" cy="8.5" r="7" pathLength="100" stroke-dasharray="62 100" transform="rotate(-90 8.5 8.5)"/></svg></span>Ring on its own</li>
+    <li><span class="chip"><svg width="17" height="17" aria-hidden="true"><use href="#ring"/><circle class="arc" cx="8.5" cy="8.5" r="7" pathLength="100" stroke-dasharray="62 100" transform="rotate(-90 8.5 8.5)"/></svg> 62%&ensp;2h 14m</span>Ring with percentage and reset time</li>
+  </ul>
+  <figure class="wide"><img src="img/ring.jpg" width="1200" height="858" loading="lazy" alt="The panel with a ring beside each limit, for both Claude and Antigravity."><figcaption>The panel follows the shape you pick</figcaption></figure>
+</section>
+
+<section class="band tint">
   <h2>Glass on new Macs, native on older ones</h2>
   <p class="lead">Refill uses Apple's own Liquid Glass where macOS has it. On earlier versions it uses the same blurred material as system menus, and everything works the same.</p>
   <div class="looks">
-    <figure><img src="img/glass.jpg" width="760" height="694" loading="lazy" alt="The panel in Liquid Glass, with colors behind it showing through."><figcaption><b>macOS 26 and later</b>Liquid Glass</figcaption></figure>
-    <figure><img src="img/classic.jpg" width="760" height="694" loading="lazy" alt="The same panel in a darker blurred material."><figcaption><b>macOS 13 to 15</b>Classic blurred material</figcaption></figure>
+    <figure><img src="img/glass.jpg" width="760" height="1026" loading="lazy" alt="The panel in Liquid Glass, with colors behind it showing through."><figcaption><b>macOS 26 and later</b>Liquid Glass</figcaption></figure>
+    <figure><img src="img/classic.jpg" width="760" height="1026" loading="lazy" alt="The same panel in a darker blurred material."><figcaption><b>macOS 13 to 15</b>Classic blurred material</figcaption></figure>
   </div>
 </section>
 
 <section class="band field" id="connect">
   <h2>It never sees your password or token</h2>
-  <p class="lead">Refill asks Claude Code, Anthropic's own app on your Mac, for your usage. Claude Code does the signing in and talks to Anthropic. Refill only reads the answer.</p>
+  <p class="lead">Refill asks the official tools on your Mac for your usage: Claude Code from Anthropic, and the Antigravity CLI from Google. They do the signing in and talk to their own servers. Refill only reads the answer.</p>
   <ol class="steps">
-    <li><b>You sign in with Anthropic</b>Refill starts Claude Code's sign-in, which opens Anthropic's page in your browser.</li>
-    <li><b>Refill runs the usage command</b>It's the same <code>/usage</code> you can type yourself. It sends nothing to a model, so checking doesn't use up your limits.</li>
+    <li><b>You sign in with Anthropic or Google</b>Refill starts the tool's own sign-in, which opens the company's page in your browser.</li>
+    <li><b>Refill runs the usage command</b><code>/usage</code> in Claude Code and <code>agy usage</code> for Antigravity. Neither one calls a model, so checking doesn't use up your limits.</li>
     <li><b>The menu bar updates</b>Every 5 minutes by default, when your Mac wakes, and right after a limit resets.</li>
   </ol>
-  <p>There is no analytics and no Refill server.</p>
+  <p>Use one service or both. There is no analytics and no Refill server.</p>
 </section>
 
 <section class="band" id="install">
@@ -67,8 +82,8 @@
       <h3>What you need</h3>
       <ul>
         <li>macOS 13 Ventura or later</li>
-        <li>A Claude plan with usage limits, such as Pro or Max</li>
-        <li><a href="https://code.claude.com/docs/en/setup">Claude Code</a> 2.1.273 or later. Refill also finds the copy that comes with the Claude desktop app.</li>
+        <li>For Claude: a plan with usage limits, such as Pro or Max, and <a href="https://code.claude.com/docs/en/setup">Claude Code</a> 2.1.273 or later. The copy inside the Claude desktop app works too.</li>
+        <li>For Antigravity: the <a href="https://antigravity.google/docs/cli/getting-started/">Antigravity CLI</a> 1.5.22 or later. The desktop app alone doesn't include it.</li>
       </ul>
     </div>
     <div>
@@ -86,7 +101,7 @@
 
 <footer class="band">
   <p>Made by Noah Williams. <a href="https://github.com/Dalexen/Refill">Source on GitHub</a>, MIT License.</p>
-  <p>Refill is an independent project. It isn't made, endorsed or supported by Anthropic. Claude is a trademark of Anthropic.</p>
+  <p>Refill is an independent project. It isn't made, endorsed or supported by Anthropic or Google. Claude is a trademark of Anthropic. Antigravity and Gemini are trademarks of Google.</p>
 </footer>
 </body>
 </html>

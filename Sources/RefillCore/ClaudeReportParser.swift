@@ -6,7 +6,7 @@ import Foundation
 /// carrying a `usage_report` field. The field is documented as `SDKUsageReport`:
 /// https://code.claude.com/docs/en/agent-sdk/typescript#sdkusagereport
 /// It is marked experimental, so every field here is optional and unknown ones are ignored.
-public enum UsageReportParser {
+public enum ClaudeReportParser {
     public enum Outcome: Equatable, Sendable {
         case snapshot(UsageSnapshot)
         /// A report arrived, but Claude Code couldn't fetch the plan limits this time.
@@ -32,13 +32,6 @@ public enum UsageReportParser {
             ))
         }
         return .noReport
-    }
-
-    /// Accepts ISO 8601 with or without fractional seconds.
-    /// `ISO8601DateFormatter` only parses millisecond precision, so longer fractions are dropped.
-    static func date(from string: String) -> Date? {
-        let trimmed = string.replacingOccurrences(of: #"\.\d+"#, with: "", options: .regularExpression)
-        return ISO8601DateFormatter().date(from: trimmed)
     }
 
     // MARK: Wire format (names match the JSON)
@@ -69,14 +62,29 @@ public enum UsageReportParser {
 
         var model: UsageLimit? {
             guard let kind, let percent else { return nil }
+            let scopeName = scope?.model?.display_name ?? scope?.surface?.display_name
             return UsageLimit(
-                kind: kind,
-                scopeName: scope?.model?.display_name ?? scope?.surface?.display_name,
+                id: [kind, scopeName].compactMap { $0 }.joined(separator: ":"),
+                title: Self.title(kind: kind, scopeName: scopeName),
+                window: kind == "session" ? .session : kind.hasPrefix("weekly") ? .weekly : .other,
                 percent: percent,
-                resetsAt: resets_at.flatMap(UsageReportParser.date(from:)),
+                resetsAt: resets_at.flatMap(Date.init(serverValue:)),
                 severity: LimitSeverity(serverValue: severity),
                 isActive: is_active ?? false
             )
+        }
+
+        private static func title(kind: String, scopeName: String?) -> String {
+            switch kind {
+            case "session": return "Current session"
+            case "weekly_all": return "This week, all models"
+            case "weekly_scoped": return "This week, \(scopeName ?? "limited models")"
+            default:
+                // A meter that didn't exist when this was written: make its raw name readable.
+                let name = kind.replacingOccurrences(of: "_", with: " ")
+                let title = name.prefix(1).uppercased() + name.dropFirst()
+                return scopeName.map { "\(title), \($0)" } ?? title
+            }
         }
     }
 
@@ -90,5 +98,15 @@ public enum UsageReportParser {
             guard is_enabled == true, let used_credits else { return nil }
             return UsageCredits(used: used_credits, limit: monthly_limit, currency: currency ?? "USD")
         }
+    }
+}
+
+extension Date {
+    /// Accepts ISO 8601 with or without fractional seconds.
+    /// `ISO8601DateFormatter` only parses millisecond precision, so longer fractions are dropped.
+    init?(serverValue: String) {
+        let trimmed = serverValue.replacingOccurrences(of: #"\.\d+"#, with: "", options: .regularExpression)
+        guard let date = ISO8601DateFormatter().date(from: trimmed) else { return nil }
+        self = date
     }
 }

@@ -21,9 +21,17 @@ public enum ProcessRunner {
         if let environment { process.environment = environment }
         if let directory { process.currentDirectoryURL = directory }
 
-        let stdout = Pipe()
+        // A file rather than a pipe: helpers the tool leaves running in the background would
+        // keep a pipe open, and reading it would then never finish.
+        let outputFile = FileManager.default.temporaryDirectory.appendingPathComponent("refill-\(UUID().uuidString)")
+        guard FileManager.default.createFile(atPath: outputFile.path, contents: nil,
+                                             attributes: [.posixPermissions: 0o600]) else {
+            throw CocoaError(.fileWriteUnknown)
+        }
+        defer { try? FileManager.default.removeItem(at: outputFile) }
+        let stdout = try FileHandle(forWritingTo: outputFile)
+        defer { try? stdout.close() }
         process.standardOutput = stdout
-        // Discarded rather than piped: an unread pipe can fill up and hang the child.
         process.standardError = FileHandle.nullDevice
         let stdin = input.map { _ in Pipe() }
         process.standardInput = stdin ?? FileHandle.nullDevice
@@ -50,9 +58,9 @@ public enum ProcessRunner {
                         try? stdin.fileHandleForWriting.write(contentsOf: input)
                         try? stdin.fileHandleForWriting.close()
                     }
-                    let output = (try? stdout.fileHandleForReading.readToEnd()) ?? Data()
                     process.waitUntilExit()
                     timer.cancel()
+                    let output = (try? Data(contentsOf: outputFile)) ?? Data()
                     continuation.resume(returning: Result(
                         status: process.terminationStatus, output: output, timedOut: deadline.isExpired
                     ))

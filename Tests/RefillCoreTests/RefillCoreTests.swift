@@ -1,20 +1,20 @@
 import XCTest
 @testable import RefillCore
 
-final class UsageReportParserTests: XCTestCase {
-    private func fixture() throws -> Data {
-        let url = try XCTUnwrap(Bundle.module.url(forResource: "usage", withExtension: "jsonl", subdirectory: "Fixtures"))
+final class ReportParserTests: XCTestCase {
+    private func fixture(_ name: String = "usage", _ type: String = "jsonl") throws -> Data {
+        let url = try XCTUnwrap(Bundle.module.url(forResource: name, withExtension: type, subdirectory: "Fixtures"))
         return try Data(contentsOf: url)
     }
 
     func testReadsLimitsAndCredits() throws {
-        guard case .snapshot(let snapshot) = UsageReportParser.parse(try fixture()) else { return XCTFail("no snapshot") }
+        guard case .snapshot(let snapshot) = ClaudeReportParser.parse(try fixture()) else { return XCTFail("no snapshot") }
         XCTAssertEqual(snapshot.limits.map(\.title), ["Current session", "This week, all models", "This week, Opus"])
         XCTAssertEqual(snapshot.limits.map(\.percent), [42, 71.5, 100], "out-of-range values are clamped")
         XCTAssertEqual(snapshot.limits.map(\.severity), [.normal, .warning, .normal], "unknown severity is normal")
-        XCTAssertEqual(snapshot.session?.resetsAt, ISO8601DateFormatter().date(from: "2026-12-22T15:00:00Z"))
+        XCTAssertEqual(snapshot.fullest(.session)?.resetsAt, ISO8601DateFormatter().date(from: "2026-12-22T15:00:00Z"))
         XCTAssertNil(snapshot.limits[2].resetsAt)
-        XCTAssertEqual(snapshot.mostPressing?.kind, "session")
+        XCTAssertEqual(snapshot.mostPressing?.id, "session")
         XCTAssertEqual(snapshot.credits, UsageCredits(used: 1240, limit: 5000, currency: "USD"))
     }
 
@@ -22,17 +22,29 @@ final class UsageReportParserTests: XCTestCase {
         let unavailable = #"{"type":"assistant","usage_report":{"rate_limits":null}}"#
         let noRows = #"{"type":"assistant","usage_report":{"rate_limits":{"limits":null}}}"#
         let plain = #"{"type":"assistant","message":{}}"#
-        XCTAssertEqual(UsageReportParser.parse(Data(unavailable.utf8)), .limitsUnavailable)
-        XCTAssertEqual(UsageReportParser.parse(Data(noRows.utf8)), .limitsUnavailable)
-        XCTAssertEqual(UsageReportParser.parse(Data(plain.utf8)), .noReport)
-        XCTAssertEqual(UsageReportParser.parse(Data()), .noReport)
+        XCTAssertEqual(ClaudeReportParser.parse(Data(unavailable.utf8)), .limitsUnavailable)
+        XCTAssertEqual(ClaudeReportParser.parse(Data(noRows.utf8)), .limitsUnavailable)
+        XCTAssertEqual(ClaudeReportParser.parse(Data(plain.utf8)), .noReport)
+        XCTAssertEqual(ClaudeReportParser.parse(Data()), .noReport)
+    }
+
+    func testReadsAntigravityGroups() throws {
+        let limits = try XCTUnwrap(AntigravityReportParser.parse(try fixture("antigravity", "json")))
+        XCTAssertEqual(limits.map(\.title), ["Gemini, 5 hours", "Gemini, this week", "Claude and GPT, this week"],
+                       "disabled, incomplete and out-of-range buckets are skipped")
+        XCTAssertEqual(limits.map { Int($0.percent.rounded()) }, [3, 75, 90])
+        XCTAssertEqual(limits.map(\.severity), [.normal, .normal, .warning])
+        XCTAssertNotNil(limits[1].resetsAt)
+        XCTAssertNil(limits[2].resetsAt, "a reset in 1970 means the window hasn't started")
+        XCTAssertNil(AntigravityReportParser.parse(Data(#"{"status":"ERROR"}"#.utf8)))
+        XCTAssertNil(AntigravityReportParser.parse(Data("Please sign in".utf8)))
     }
 
     func testNextResetIgnoresThePast() {
         let now = Date()
         let snapshot = UsageSnapshot(limits: [
-            UsageLimit(kind: "session", percent: 1, resetsAt: now.addingTimeInterval(-10)),
-            UsageLimit(kind: "weekly_all", percent: 1, resetsAt: now.addingTimeInterval(50)),
+            UsageLimit(id: "a", title: "", window: .session, percent: 1, resetsAt: now.addingTimeInterval(-10)),
+            UsageLimit(id: "b", title: "", window: .weekly, percent: 1, resetsAt: now.addingTimeInterval(50)),
         ], credits: nil, fetchedAt: now)
         XCTAssertEqual(snapshot.nextReset(after: now), now.addingTimeInterval(50))
     }
@@ -76,11 +88,11 @@ final class ClaudeClientTests: XCTestCase {
         return ClaudeClient(override: script.path)
     }
 
-    private func assertFails(_ client: ClaudeClient, with expected: ClaudeError, line: UInt = #line) async {
+    private func assertFails(_ client: any UsageProvider, with expected: ProviderError, line: UInt = #line) async {
         do {
             _ = try await client.fetchUsage()
             XCTFail("expected \(expected)", line: line)
-        } catch { XCTAssertEqual(error as? ClaudeError, expected, line: line) }
+        } catch { XCTAssertEqual(error as? ProviderError, expected, line: line) }
     }
 
     func testFetchesUsage() async throws {
@@ -104,18 +116,52 @@ final class ClaudeClientTests: XCTestCase {
         do {
             try await refusing.signIn()
             XCTFail("expected a failure")
-        } catch { XCTAssertEqual(error as? ClaudeError, .signedOut) }
+        } catch { XCTAssertEqual(error as? ProviderError, .signedOut) }
     }
 
     func testEnvironmentDropsCredentialsAndKeepsTheRest() {
-        let result = ClaudeClient.environment(for: URL(fileURLWithPath: "/x/bin/claude"), base: [
+        let result = ClaudeClient.environment([
             "ANTHROPIC_API_KEY": "k", "CLAUDE_CODE_OAUTH_TOKEN": "t", "CLAUDECODE": "1",
             "HOME": "/h", "CLAUDE_CONFIG_DIR": "/c",
         ])
-        XCTAssertEqual(result["HOME"], "/h")
-        XCTAssertEqual(result["CLAUDE_CONFIG_DIR"], "/c")
-        XCTAssertEqual(result.count, 3)
-        XCTAssertTrue(result["PATH"]!.hasPrefix("/x/bin:"))
+        XCTAssertEqual(result, ["HOME": "/h", "CLAUDE_CONFIG_DIR": "/c"])
+    }
+
+    // MARK: Antigravity
+
+    private func antigravity(version: String = "1.6.1", usage: String = "exit 1", signedIn: Bool = true) throws -> AntigravityClient {
+        let script = folder.appendingPathComponent("agy")
+        try """
+        #!/bin/sh
+        [ "$AGY_CLI_DISABLE_AUTO_UPDATE" = true ] || exit 9
+        case "$*" in
+          --version) echo '\(version)' ;;
+          'usage --json') \(usage) ;;
+          'login --status') exit \(signedIn ? 0 : 1) ;;
+          login) exit 0 ;;
+        esac
+        """.write(to: script, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: script.path)
+        return AntigravityClient(override: script.path)
+    }
+
+    func testAntigravityFetchAndFailures() async throws {
+        let url = try XCTUnwrap(Bundle.module.url(forResource: "antigravity", withExtension: "json", subdirectory: "Fixtures"))
+        let snapshot = try await antigravity(usage: "/bin/cat '\(url.path)'").fetchUsage()
+        XCTAssertEqual(snapshot.limits.count, 3)
+        try await antigravity().signIn()
+        await assertFails(AntigravityClient(override: "/nonexistent/agy"), with: .notInstalled)
+        await assertFails(try antigravity(version: "1.5.9"), with: .outdated(found: "1.5.9"))
+        await assertFails(try antigravity(signedIn: false), with: .signedOut)
+        await assertFails(try antigravity(), with: .temporarilyUnavailable)
+    }
+
+    func testRunnerIgnoresLeftoverHelpers() async throws {
+        let start = Date()
+        let result = try await ProcessRunner.run(
+            URL(fileURLWithPath: "/bin/sh"), ["-c", "sleep 6 & echo done"], timeout: 10)
+        XCTAssertEqual(String(decoding: result.output, as: UTF8.self), "done\n")
+        XCTAssertLessThan(Date().timeIntervalSince(start), 3)
     }
 
     func testLocatorPrefersNewestBundledVersion() throws {
@@ -126,7 +172,7 @@ final class ClaudeClientTests: XCTestCase {
             FileManager.default.createFile(atPath: macOS.appendingPathComponent("claude").path, contents: Data(),
                                            attributes: [.posixPermissions: 0o755])
         }
-        let found = try XCTUnwrap(ClaudeLocator(home: folder).bundledWithDesktopApp())
+        let found = try XCTUnwrap(CommandLocator(command: "claude", home: folder).bundledWithClaudeDesktop())
         XCTAssertTrue(found.path.contains("2.1.354"))
     }
 

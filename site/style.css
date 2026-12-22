@@ -24,10 +24,16 @@ nav{display:flex;flex-wrap:wrap;gap:0 22px}nav a{text-decoration:none;padding:10
 figure{margin:0}figcaption{font-size:14px;margin-top:12px}
 .hero figcaption{text-align:center;color:#d5ebf0}
 .screen{border-radius:18px;overflow:hidden;box-shadow:0 24px 60px #03222c80}
-.menubar{background:#0c4456;height:34px;display:grid;place-items:center}
+.menubar{background:#0c4456;height:34px;display:flex;align-items:center;justify-content:center;gap:16px}
 .item{display:flex;align-items:center;gap:7px;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
-.item i{width:34px;height:11px;border:1.5px solid #ffffffb0;border-radius:5px;padding:1.5px}
-.item i::before{content:"";display:block;width:62%;height:100%;background:#fff;border-radius:2px}
+.on{fill:#fff}.warn{fill:#ff9f0a}.arc{fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round}
+.defs{position:absolute}
+.styles{list-style:none;padding:0;margin:36px 0 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.styles li{color:var(--soft);font-size:16px}
+.chip{display:flex;align-items:center;justify-content:center;gap:7px;height:84px;margin-bottom:10px;border-radius:16px;background:linear-gradient(165deg,#083f4f,#17809a);color:#fff;font-size:17px;font-weight:600;font-variant-numeric:tabular-nums}
+.chip svg,.item svg{overflow:visible}.chip svg{zoom:1.35}
+.wide{max-width:860px;margin:44px auto 0}.wide img{border-radius:18px}.wide figcaption{text-align:center;color:var(--soft)}
+.tint{background:light-dark(#e3f1f4,#0a2b36)}
 
 .looks,.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(24px,4vw,56px);margin-top:36px}
 .looks img{border-radius:18px;width:100%}.looks figcaption{font-size:16px;color:var(--soft)}.looks b{display:block;color:var(--ink)}
@@ -37,6 +43,6 @@ figure{margin:0}figcaption{font-size:14px;margin-top:12px}
 code{font:.92em ui-monospace,Menlo,monospace}
 .cols li{margin:8px 0}.cols ul,.cols ol{padding-left:1.3em}
 footer.band{background:#083f4f;color:#d5ebf0;font-size:15px;padding-block:32px}footer a{color:#fff}footer p{margin:6px 0}
-@media(max-width:820px){.intro,.steps,.cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:820px){.intro,.steps,.cols,.styles{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:560px){.looks{grid-template-columns:minmax(0,1fr)}.button{flex:1 1 100%;text-align:center}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}

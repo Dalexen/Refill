@@ -10,14 +10,21 @@ public enum LimitSeverity: String, Sendable {
     }
 }
 
+/// The kind of period a limit covers, so both services can be compared.
+public enum LimitWindow: Sendable {
+    /// The short rolling window: Claude's session, Antigravity's five hours.
+    case session
+    case weekly
+    case other
+}
+
 /// One usage meter, such as the five-hour session or the weekly allowance.
 public struct UsageLimit: Identifiable, Equatable, Sendable {
     /// Stable across refreshes: built from the kind and scope, never from the position.
     public let id: String
-    /// The server's meter kind: `session`, `weekly_all`, `weekly_scoped`, …
-    public let kind: String
-    /// Display name of the model or surface a scoped meter applies to.
-    public let scopeName: String?
+    /// Human-readable name for the row.
+    public let title: String
+    public let window: LimitWindow
     /// Share of the window used, clamped to 0...100.
     public let percent: Double
     public let resetsAt: Date?
@@ -25,28 +32,15 @@ public struct UsageLimit: Identifiable, Equatable, Sendable {
     /// True on the row the server suggests for a single-value indicator.
     public let isActive: Bool
 
-    public init(kind: String, scopeName: String? = nil, percent: Double, resetsAt: Date?,
+    public init(id: String, title: String, window: LimitWindow, percent: Double, resetsAt: Date?,
                 severity: LimitSeverity = .normal, isActive: Bool = false) {
-        self.id = [kind, scopeName].compactMap { $0 }.joined(separator: ":")
-        self.kind = kind
-        self.scopeName = scopeName
+        self.id = id
+        self.title = title
+        self.window = window
         self.percent = min(max(percent, 0), 100)
         self.resetsAt = resetsAt
         self.severity = severity
         self.isActive = isActive
-    }
-
-    /// Human-readable title for the row.
-    public var title: String {
-        switch kind {
-        case "session": return "Current session"
-        case "weekly_all": return "This week, all models"
-        case "weekly_scoped": return "This week, \(scopeName ?? "limited models")"
-        default:
-            let name = kind.replacingOccurrences(of: "_", with: " ")
-            let title = name.prefix(1).uppercased() + name.dropFirst()
-            return scopeName.map { "\(title), \($0)" } ?? title
-        }
     }
 }
 
@@ -79,7 +73,7 @@ public struct UsageCredits: Equatable, Sendable {
     }
 }
 
-/// Everything read from Claude Code in one refresh.
+/// Everything read from one service in one refresh.
 public struct UsageSnapshot: Equatable, Sendable {
     public let limits: [UsageLimit]
     public let credits: UsageCredits?
@@ -91,8 +85,11 @@ public struct UsageSnapshot: Equatable, Sendable {
         self.fetchedAt = fetchedAt
     }
 
-    public var session: UsageLimit? { limits.first { $0.kind == "session" } }
-    public var weekly: UsageLimit? { limits.first { $0.kind == "weekly_all" } }
+    /// The fullest limit of one kind. Antigravity has a separate set for each group of models.
+    public func fullest(_ window: LimitWindow) -> UsageLimit? {
+        limits.filter { $0.window == window }.max { $0.percent < $1.percent }
+    }
+
     /// The limit most worth watching: the server's pick, otherwise the fullest one.
     public var mostPressing: UsageLimit? {
         limits.first(where: \.isActive) ?? limits.max { $0.percent < $1.percent }
