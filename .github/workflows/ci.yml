@@ -5,21 +5,19 @@ on:
   pull_request:
 permissions:
   contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
-  test:
+  # One job on purpose: Mac runners are scarce, and three jobs means waiting for three of them.
+  test-and-build:
     runs-on: macos-26
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: swift test
-  build:
-    runs-on: macos-26
-    strategy:
-      matrix:
-        arch: [arm64, x86_64]
-    steps:
-      - uses: actions/checkout@v4
-      - run: scripts/build.sh ${{ matrix.arch }}
-      - uses: actions/upload-artifact@v4
+      - run: scripts/build.sh
+      - uses: actions/upload-artifact@v7
         with:
-          name: Refill-${{ matrix.arch }}
+          name: Refill
           path: dist/*.dmg
